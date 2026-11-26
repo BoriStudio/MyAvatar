@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>영주 아바타 월드</title>
+<meta name="theme-color" content="#dcebf3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="영주 기반 가상세계"></canvas>
+
+<div class="hud title"><h1>영주 아바타 월드</h1><p><span class="dot" id="netDot"></span><span id="netText">연결 중…</span></p></div>
+<div class="hud stats" aria-live="polite">
+  <div class="who"><span id="myNick">나의 아바타</span><small id="lv">Lv.1</small></div>
+  <div class="row"><span>체력</span><div class="bar"><i id="hpBar" style="background:var(--hp)"></i></div><b id="hp">100</b></div>
+  <div class="row"><span>이속</span><div class="bar"><i id="spBar" style="background:var(--sp)"></i></div><b id="sp">1.00</b></div>
+  <div class="row"><span>경험</span><div class="bar"><i id="xpBar" style="background:var(--xp)"></i></div><b id="xp">0%</b></div>
+  <div class="doing" id="doing">쉬는 중 · 아바타를 눌러 행동을 고르세요</div>
+</div>
+<div class="hud ctrl"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="home" aria-label="내 아바타로 이동">나</button></div>
+<div class="credit">학교: 학교알리미 공공데이터 · 관공서: 행정안전부 민방위대피시설 · 경계: 통계청 SGIS(공공누리 1유형), admdongkor(CC BY 4.0). 방향은 실제, 거리는 줄였어요</div>
+
+<div id="radial" aria-label="행동 메뉴"></div>
+
+<div class="hud sheet" id="write" hidden>
+  <h2>여기에 메모 남기기</h2>
+  <textarea id="memoText" maxlength="140" placeholder="이 자리에 남길 말을 적어 주세요"></textarea>
+  <div class="acts"><button id="cancelW">취소</button><button id="saveW" class="primary">붙이기</button></div>
+</div>
+<div class="hud sheet" id="read" hidden>
+  <h2 id="rTitle">메모</h2><p id="rText"></p><small id="rWhen"></small>
+  <div class="acts"><button id="delR">떼어내기</button><button id="closeR">닫기</button></div>
+</div>
+<div class="hud peek" id="peek" hidden></div>
+<div class="hud toast" id="toast" hidden></div>
+
+<div class="modal" id="join" hidden>
+  <form id="joinForm" novalidate>
+    <h2>영주에 오신 걸 환영해요</h2>
+    <p>아바타 머리 위에 보일 닉네임과 출생년을 알려 주세요.</p>
+    <label for="nick">닉네임 (2~10자)</label>
+    <input id="nick" maxlength="10" autocomplete="nickname" placeholder="예: 영주토박이">
+    <label for="birth">출생년</label>
+    <select id="birth"></select>
+    <div class="err" id="joinErr"></div>
+    <button type="submit" class="primary">소환하기</button>
+  </form>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

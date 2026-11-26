@@ -1,0 +1,46 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nick', 'birth'])",
+        "nick": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 10" },
+        "birth": { ".validate": "newData.isNumber() && newData.val() >= 1930 && newData.val() <= 2030" }
+      }
+    },
+    "players": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nick', 'birth', 'x', 'y', 'tx', 'ty', 't'])",
+        "nick": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "birth": { ".validate": "newData.isNumber()" },
+        "lv": { ".validate": "newData.isNumber()" },
+        "act": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "x": { ".validate": "newData.isNumber()" },
+        "y": { ".validate": "newData.isNumber()" },
+        "tx": { ".validate": "newData.isNumber()" },
+        "ty": { ".validate": "newData.isNumber()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "sp": { ".validate": "newData.isNumber() && newData.val() <= 20" },
+        "$other": { ".validate": false }
+      }
+    },
+    "memos": {
+      ".read": "auth != null",
+      ".indexOn": ["at"],
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['uid', 'nick', 'x', 'y', 'text', 'at'])",
+        "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 140" },
+        "nick": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "x": { ".validate": "newData.isNumber()" },
+        "y": { ".validate": "newData.isNumber()" },
+        "at": { ".validate": "newData.isNumber()" },
+        "uid": { ".validate": "newData.isString()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
