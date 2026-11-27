@@ -15,6 +15,7 @@
 | `js/net-local.js` | 혼자 모드: Firebase 설정이 없을 때 (같은 브라우저 탭끼리만 보임) |
 | `js/config.js` | Firebase 웹 설정값 |
 | `js/world-data.js` | 지도 데이터 (`tools/build_world.py` 로 생성) |
+| `fonts/` | 갈무리11 픽셀 글꼴 (SIL OFL 1.1, 상업적 사용 가능) |
 | `database.rules.json` | Realtime Database 보안 규칙 |
 
 ## Firebase 연결

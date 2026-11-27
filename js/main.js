@@ -126,8 +126,8 @@ async function main() {
   radial.innerHTML = ITEMS.map(([k, l]) => `<button data-k="${k}" aria-label="${l}"><span>${'<svg viewBox="0 0 20 20" aria-hidden="true">' + ICON[k] + '</svg>'}${l}</span></button>`).join('');
   const placeMenu = () => {
     const p = posAt(me, net.now()); const [sx, sy] = R.toScr(p.x, p.y);
-    radial.style.transform = `translate(${sx}px,${sy - 18}px)`;
-    const r = 76; [...radial.children].forEach((b, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ITEMS.length; b.style.left = Math.cos(a) * r + 'px'; b.style.top = Math.sin(a) * r + 'px'; b.classList.toggle('on', b.dataset.k === S.act); });
+    radial.style.transform = `translate(${Math.round(sx)}px,${Math.round(sy - 18)}px)`;
+    const r = 80; [...radial.children].forEach((b, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ITEMS.length; b.style.left = Math.cos(a) * r + 'px'; b.style.top = Math.sin(a) * r + 'px'; b.classList.toggle('on', b.dataset.k === S.act); });
   };
   const openMenu = v => { menuOpen = v; radial.classList.toggle('open', v); radial.style.pointerEvents = v ? 'auto' : 'none'; if (v) placeMenu(); };
   openMenu(false);
@@ -180,7 +180,7 @@ async function main() {
   cv.addEventListener('pointerup', e => {
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (dragged > 8 || ptrs.size) return;
     const now = net.now(), s = Math.max(.6, cam.z);
-    const hitAv = (x, y) => { const [ax, ay] = R.toScr(x, y); return Math.hypot(e.clientX - ax, e.clientY - (ay - 16 * s)) < 22 * s; };
+    const hitAv = (x, y) => R.avatarHit(x, y, e.clientX, e.clientY);
     const mp = posAt(me, now);
     if (hitAv(mp.x, mp.y)) return openMenu(!menuOpen);
     if (menuOpen) return openMenu(false);
@@ -197,7 +197,7 @@ async function main() {
     if (picked) pickSchool(null);
     for (const [id, p] of Object.entries(players)) { if (id === net.uid || (p.sc || '') !== '') continue; const q = posAt(p, now); if (hitAv(q.x, q.y)) return peek(p); }
     const [wx, wy] = R.toWld(e.clientX, e.clientY);
-    const m = memos.find(m => { const [mx, my] = R.toScr(m.x, m.y); return Math.abs(e.clientX - mx) < 16 * Math.max(.5, cam.z) && e.clientY < my - 4 && e.clientY > my - 40 * Math.max(.5, cam.z); });
+    const m = memos.find(m => R.memoHit(m, e.clientX, e.clientY));
     if (m) return openMemo(m);
     if (!inIsland(wx, wy)) return toast('섬 밖으로는 못 가요');
     // 클릭한 곳으로만 이동
@@ -227,7 +227,7 @@ async function main() {
     const avatars = [];
     for (const [id, p] of Object.entries(players)) { if (id === net.uid || (p.sc || '') !== me.sc) continue; avatars.push({ ...p, ...posAt(p, now) }); }
     const mp = posAt(me, now); avatars.push({ ...me, ...mp, me: true, born });
-    if (picked) { const [bx, by] = R.toScr(picked.x, picked.y); enterBtn.style.left = bx + 'px'; enterBtn.style.top = by - Math.max(.35, cam.z) * 52 - 8 + 'px'; }
+    if (picked) { const [bx, by] = R.markTop(picked); enterBtn.style.left = Math.round(bx) + 'px'; enterBtn.style.top = Math.round(by) + 'px'; }
     if (follow && !inside) { cam.x += (mp.x - cam.x) * .08; cam.y += (mp.y - cam.y) * .08; if (Math.hypot(mp.x - cam.x, mp.y - cam.y) < .3) { cam.x = mp.x; cam.y = mp.y; } }
     R.frame(t, { avatars, memos, tap });
     if (menuOpen) placeMenu();
@@ -237,4 +237,5 @@ async function main() {
   toast(off ? $('toast').textContent : `${profile.nick}님, 영주시청 앞에 소환! 땅을 누르면 걸어가요`);
 }
 
+document.fonts?.load('11px Galmuri11').catch(() => {});
 main().catch(e => { console.error(e); toast('시작하지 못했어요. 새로고침해 주세요.'); });
