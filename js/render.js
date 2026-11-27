@@ -4,7 +4,6 @@
 import { WORLD } from './world-data.js';
 import { ACTIONS } from './stats.js';
 
-const P = 3; // 화면 3px = 도트 1칸
 const FONT = 'Galmuri11, monospace';
 const INK = '#2b2433';
 
@@ -100,12 +99,25 @@ export function createRenderer(cv, cam) {
   let scene = null; // null = 바깥 지도, { mark } = 학교 안 (800x600 가상 좌표)
   const SW = 800, SH = 600;
   const K = () => Math.min(W / SW, H / SH);
-  const toScr = (x, y) => scene ? [(x - SW / 2) * K() + W / 2, (y - SH / 2) * K() + H / 2] : [(x - cam.x) * cam.z + W / 2, (y - cam.y) * cam.z + H / 2];
-  const toWld = (sx, sy) => scene ? [(sx - W / 2) / K() + SW / 2, (sy - H / 2) / K() + SH / 2] : [(sx - W / 2) / cam.z + cam.x, (sy - H / 2) / cam.z + cam.y];
-  const toLo = (x, y) => { const [a, b] = toScr(x, y); return [Math.round(a / P), Math.round(b / P)]; };
+  // 흔들림 방지: 모든 좌표를 "도트 격자"에 맞춰 같은 방식으로 반올림합니다.
+  // 카메라 위치도 도트 단위로 한 번만 반올림해서, 건물·땅·아바타·글자가 서로 어긋나지 않게 해요.
+  let P = 3, D = 6; // P: 도트 1칸의 CSS 픽셀 크기, D: 도트 1칸의 실제 화면 픽셀 수(항상 정수)
+  const toLo = (x, y) => {
+    if (scene) { const k = K() / P; return [Math.round((x - SW / 2) * k) + (LW >> 1), Math.round((y - SH / 2) * k) + (LH >> 1)]; }
+    const k = cam.z / P;
+    return [Math.round(x * k) - Math.round(cam.x * k) + (LW >> 1), Math.round(y * k) - Math.round(cam.y * k) + (LH >> 1)];
+  };
+  const toScr = (x, y) => { const [a, b] = toLo(x, y); return [a * P, b * P]; };
+  const toWld = (sx, sy) => scene ? [(sx / P - (LW >> 1)) * P / K() + SW / 2, (sy / P - (LH >> 1)) * P / K() + SH / 2] : [(sx / P - (LW >> 1)) * P / cam.z + cam.x, (sy / P - (LH >> 1)) * P / cam.z + cam.y];
   const avScale = () => scene ? Math.max(1, Math.round(K() * 1.6)) : Math.max(1, Math.min(4, Math.round(cam.z)));
   const bScale = () => cam.z < .45 ? 0 : Math.max(1, Math.min(4, Math.round(cam.z)));
-  function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; LW = Math.ceil(W / P); LH = Math.ceil(H / P); lo.width = LW; lo.height = LH; }
+  function resize() {
+    dpr = devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+    D = Math.max(2, Math.round(3 * dpr)); P = D / dpr; // 도트 1칸 = 정수 개의 화면 픽셀 (1.5배 화면 등에서 줄무늬 흔들림 방지)
+    LW = Math.ceil(W / P); LH = Math.ceil(H / P); lo.width = LW; lo.height = LH;
+    cv.width = LW * D; cv.height = LH * D;
+    cv.style.width = LW * P + 'px'; cv.style.height = LH * P + 'px';
+  }
   resize(); addEventListener('resize', resize);
 
   const pat = (img, ox, oy) => { const p = g.createPattern(img, 'repeat'); p.setTransform(new DOMMatrix().translate(Math.round(ox), Math.round(oy))); return p; };
@@ -169,7 +181,7 @@ export function createRenderer(cv, cam) {
   // ---------- 학교 안 ----------
   function school(m) {
     const k = K() / P, ink = INK, [r, R] = ROOF[m.t];
-    const L = (x, y) => [Math.round((x - SW / 2) * k + LW / 2), Math.round((y - SH / 2) * k + LH / 2)];
+    const L = toLo;
     const box = (x, y, w, h, fill, line = true) => { const [a, b] = L(x, y), [c, d] = L(x + w, y + h); if (line) { g.fillStyle = ink; g.fillRect(a - 1, b - 1, c - a + 2, d - b + 2); } g.fillStyle = fill; g.fillRect(a, b, c - a, d - b); };
     const [, wallY] = L(0, 252);
     // 하늘 (띠 세 개)
@@ -245,8 +257,9 @@ export function createRenderer(cv, cam) {
       const items = [...WORLD.marks.map(m => [m.y, () => mark(m)]), ...memos.map(m => [m.y, () => memo(m)]), ...avatars.map(a => [a.y + (a.me ? .01 : 0), () => avatar(a, t)])];
       items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(lo, 0, 0, LW * P, LH * P);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lo, 0, 0, LW * D, LH * D);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawLabels();
     if (!scene) compass();
   }

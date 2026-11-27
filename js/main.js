@@ -228,7 +228,11 @@ async function main() {
     for (const [id, p] of Object.entries(players)) { if (id === net.uid || (p.sc || '') !== me.sc) continue; avatars.push({ ...p, ...posAt(p, now) }); }
     const mp = posAt(me, now); avatars.push({ ...me, ...mp, me: true, born });
     if (picked) { const [bx, by] = R.markTop(picked); enterBtn.style.left = Math.round(bx) + 'px'; enterBtn.style.top = Math.round(by) + 'px'; }
-    if (follow && !inside) { cam.x += (mp.x - cam.x) * .08; cam.y += (mp.y - cam.y) * .08; if (Math.hypot(mp.x - cam.x, mp.y - cam.y) < .3) { cam.x = mp.x; cam.y = mp.y; } }
+    if (follow && !inside) {
+      // 멀리 있으면 부드럽게 다가가고, 가까워지면 아바타에 딱 붙어서 같이 움직여요 (따로 반올림되며 생기는 1도트 떨림 방지)
+      const d = Math.hypot(mp.x - cam.x, mp.y - cam.y);
+      if (d * cam.z < 24) { cam.x = mp.x; cam.y = mp.y; } else { cam.x += (mp.x - cam.x) * .12; cam.y += (mp.y - cam.y) * .12; }
+    }
     R.frame(t, { avatars, memos, tap });
     if (menuOpen) placeMenu();
     requestAnimationFrame(loop);
