@@ -1,9 +1,9 @@
 // 게임 시작점: 네트워크 고르기 → 닉네임/출생년 → 소환 → 루프
-import { WORLD } from './world-data.js';
-import { firebaseConfig, emulator } from './config.js';
-import { ACTIONS, need, newStats, grow, offlineGain } from './stats.js';
-import { createLocalNet } from './net-local.js';
-import { createRenderer } from './render.js';
+import { WORLD } from './world-data.js?v=7';
+import { firebaseConfig, emulator } from './config.js?v=7';
+import { ACTIONS, need, newStats, grow, offlineGain } from './stats.js?v=7';
+import { createLocalNet } from './net-local.js?v=7';
+import { createRenderer } from './render.js?v=7';
 
 const $ = id => document.getElementById(id);
 const hall = WORLD.marks.find(m => m.t === 'hall');
@@ -31,7 +31,7 @@ function setNet(on, txt) { $('netDot').classList.toggle('on', on); $('netText').
 async function pickNet() {
   if (firebaseConfig) {
     try {
-      const { createFirebaseNet } = await import('./net-firebase.js');
+      const { createFirebaseNet } = await import('./net-firebase.js?v=7');
       const n = await createFirebaseNet(firebaseConfig, emulator);
       await n.init();
       return n;
@@ -60,7 +60,7 @@ async function main() {
   setNet(net.mode === 'online', net.mode === 'online' ? '온라인 · 접속자 1명' : '혼자 모드');
   net.onConnection?.(c => setNet(c, c ? '온라인' : '재연결 중…'));
 
-  const cam = { x: hall.x, y: hall.y + 90, z: innerWidth < 640 ? .8 : 1 };
+  const cam = { x: hall.x, y: hall.y + 90, z: 1 };
   const R = createRenderer($('cv'), cam);
   R.frame(0, { avatars: [], memos: [] });
 
