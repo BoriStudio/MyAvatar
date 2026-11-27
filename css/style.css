@@ -49,5 +49,10 @@ textarea{height:88px;resize:none}
 #radial button svg{width:20px;height:20px;display:block;margin:0 auto 1px}
 .peek{left:50%;transform:translateX(-50%);top:calc(80px + env(safe-area-inset-top,0px));padding:10px 14px;font-size:14px;text-align:center}
 .peek b{font:400 18px Jua,sans-serif;display:block}
+.enter{position:fixed;z-index:3;left:0;top:0;transform:translate(-50%,-100%);background:var(--memo);box-shadow:0 3px 0 var(--ink);font-size:18px;padding:0 18px;white-space:nowrap}
+.enter:hover{background:#ffd43b}
+.enter:active{transform:translate(-50%,calc(-100% + 1px))}
+.back{position:fixed;z-index:3;top:calc(12px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));height:60px;padding:0 22px;font-size:26px;border-radius:16px;box-shadow:0 3px 0 var(--ink)}
+body.inside .title,body.inside .ctrl,body.inside .credit{display:none}
 @media(max-width:640px){.stats{top:calc(76px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:auto;width:190px;padding:8px 12px}.title h1{font-size:21px}.credit{max-width:none;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px))}.toast{top:auto;bottom:calc(130px + env(safe-area-inset-bottom,0px));white-space:normal;width:calc(100% - 32px);text-align:center}.sheet{bottom:calc(130px + env(safe-area-inset-bottom,0px))}.peek{top:auto;bottom:calc(130px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){#radial button{transition:none}}

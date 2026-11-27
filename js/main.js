@@ -74,7 +74,7 @@ async function main() {
   // 소환: 시청 앞 아무 데나
   const spawn = () => { for (let i = 0; i < 30; i++) { const x = hall.x + (Math.random() - .5) * 160, y = hall.y + 70 + Math.random() * 80; if (inIsland(x, y)) return [x, y]; } return [hall.x, hall.y + 90]; };
   const [sx0, sy0] = spawn();
-  const me = { nick: profile.nick, birth: profile.birth, lv: S.lv, act: S.act, x: sx0, y: sy0, tx: sx0, ty: sy0, t: net.now(), sp: +S.speed.toFixed(3) };
+  const me = { nick: profile.nick, birth: profile.birth, lv: S.lv, act: S.act, x: sx0, y: sy0, tx: sx0, ty: sy0, t: net.now(), sp: +S.speed.toFixed(3), sc: '' };
   const publish = () => { me.lv = S.lv; me.act = S.act; me.sp = +S.speed.toFixed(3); net.setPlayer({ ...me }); };
   publish();
   const born = performance.now();
@@ -85,6 +85,28 @@ async function main() {
 
   cam.x = me.x; cam.y = me.y;
   let follow = true, tap = null;
+
+  // ---- 학교 들어가기 / 돌아가기 ----
+  // sc: '' = 바깥 지도, 학교 이름 = 그 학교 안. 같은 sc 에 있는 사람끼리만 보여요.
+  const PLAY = { x0: 40, x1: 760, y0: 275, y1: 590 }; // 학교 안 운동장에서 걸을 수 있는 범위
+  const inPlay = (x, y) => x > PLAY.x0 && x < PLAY.x1 && y > PLAY.y0 && y < PLAY.y1;
+  let picked = null, inside = null;
+  const enterBtn = $('enterBtn');
+  const pickSchool = m => { picked = m; enterBtn.hidden = !m; if (m) enterBtn.setAttribute('aria-label', `${m.n} 들어가기`); };
+  const enter = m => {
+    pickSchool(null); openMenu(false); $('write').hidden = $('read').hidden = $('peek').hidden = true;
+    inside = m; R.setScene({ mark: m }); document.body.classList.add('inside'); $('backBtn').hidden = false;
+    Object.assign(me, { sc: m.n, x: 400, y: 450, tx: 400, ty: 450, t: net.now() }); publish();
+    toast(`${m.n}에 들어왔어요. 운동장을 눌러 걸어 보세요`);
+  };
+  const leave = () => {
+    const m = inside; if (!m) return;
+    inside = null; R.setScene(null); document.body.classList.remove('inside'); $('backBtn').hidden = true; openMenu(false);
+    Object.assign(me, { sc: '', x: m.x, y: m.y + 52, tx: m.x, ty: m.y + 52, t: net.now() }); publish();
+    cam.x = me.x; cam.y = me.y; follow = true;
+  };
+  enterBtn.onclick = () => picked && enter(picked);
+  $('backBtn').onclick = leave;
 
   const save = () => { profile.stats = S; net.saveProfile(profile); };
   setInterval(save, net.mode === 'online' ? 20000 : 3000);
@@ -111,7 +133,7 @@ async function main() {
   openMenu(false);
   radial.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; openMenu(false);
-    if (k === 'memo') return openWrite();
+    if (k === 'memo') return inside ? toast('메모는 바깥 지도에서 붙일 수 있어요') : openWrite();
     S.act = k; grow(S, 0); publish(); save(); hud();
     toast(k === 'rest' ? '하던 일을 멈췄어요' : `${ACTIONS[k].label} 시작! ${k === 'study' ? '경험치가 2배 넘게 올라요' : k === 'exercise' ? '체력이 올라요' : k === 'run' ? '이속이 올라요' : '자는 동안 체력이 조금씩 올라요'}`);
   };
@@ -152,8 +174,8 @@ async function main() {
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); dragged = 0; });
   cv.addEventListener('pointermove', e => {
     if (!ptrs.has(e.pointerId)) return; const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptrs.size === 1) { dragged += Math.abs(e.clientX - px) + Math.abs(e.clientY - py); if (dragged > 8) { cam.x -= (e.clientX - px) / cam.z; cam.y -= (e.clientY - py) / cam.z; follow = false; } }
-    else { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; dragged = 99; }
+    if (ptrs.size === 1) { dragged += Math.abs(e.clientX - px) + Math.abs(e.clientY - py); if (dragged > 8 && !inside) { cam.x -= (e.clientX - px) / cam.z; cam.y -= (e.clientY - py) / cam.z; follow = false; } }
+    else { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch && !inside) zoomAt(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; dragged = 99; }
   });
   cv.addEventListener('pointerup', e => {
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; if (dragged > 8 || ptrs.size) return;
@@ -162,7 +184,18 @@ async function main() {
     const mp = posAt(me, now);
     if (hitAv(mp.x, mp.y)) return openMenu(!menuOpen);
     if (menuOpen) return openMenu(false);
-    for (const [id, p] of Object.entries(players)) { if (id === net.uid) continue; const q = posAt(p, now); if (hitAv(q.x, q.y)) return peek(p); }
+    if (inside) {
+      for (const [id, p] of Object.entries(players)) { if (id === net.uid || p.sc !== me.sc) continue; const q = posAt(p, now); if (hitAv(q.x, q.y)) return peek(p); }
+      const [wx, wy] = R.toWld(e.clientX, e.clientY);
+      const x = Math.min(PLAY.x1 - 5, Math.max(PLAY.x0 + 5, wx)), y = Math.min(PLAY.y1 - 5, Math.max(PLAY.y0 + 5, wy));
+      if (!inPlay(wx, wy) && wy < PLAY.y0) return toast('학교 건물 안은 아직 준비 중이에요');
+      Object.assign(me, { x: mp.x, y: mp.y, tx: x, ty: y, t: now }); if (S.act === 'sleep') S.act = 'rest';
+      publish(); tap = { x, y, t: performance.now() }; return;
+    }
+    const sc = R.schoolAt(e.clientX, e.clientY);
+    if (sc) return pickSchool(picked === sc ? null : sc);
+    if (picked) pickSchool(null);
+    for (const [id, p] of Object.entries(players)) { if (id === net.uid || (p.sc || '') !== '') continue; const q = posAt(p, now); if (hitAv(q.x, q.y)) return peek(p); }
     const [wx, wy] = R.toWld(e.clientX, e.clientY);
     const m = memos.find(m => { const [mx, my] = R.toScr(m.x, m.y); return Math.abs(e.clientX - mx) < 16 * Math.max(.5, cam.z) && e.clientY < my - 4 && e.clientY > my - 40 * Math.max(.5, cam.z); });
     if (m) return openMemo(m);
@@ -173,7 +206,7 @@ async function main() {
     publish(); follow = true; tap = { x: wx, y: wy, t: performance.now() };
   });
   cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = 0; });
-  cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (!inside) zoomAt(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false });
   $('zin').onclick = () => zoomAt(1.4, innerWidth / 2, innerHeight / 2);
   $('zout').onclick = () => zoomAt(1 / 1.4, innerWidth / 2, innerHeight / 2);
   $('home').onclick = () => { follow = true; cam.z = Math.max(cam.z, 1); };
@@ -192,9 +225,10 @@ async function main() {
     acc += dt; if (acc >= 1) { acc -= 1; const lvBefore = S.lv; if (grow(S, 1)) { toast(`레벨 업! Lv.${S.lv}`); publish(); } else if (Math.abs(me.sp - S.speed) > .02) publish(); hud(); if (lvBefore !== S.lv) save(); }
     const now = net.now();
     const avatars = [];
-    for (const [id, p] of Object.entries(players)) { if (id === net.uid) continue; avatars.push({ ...p, ...posAt(p, now) }); }
+    for (const [id, p] of Object.entries(players)) { if (id === net.uid || (p.sc || '') !== me.sc) continue; avatars.push({ ...p, ...posAt(p, now) }); }
     const mp = posAt(me, now); avatars.push({ ...me, ...mp, me: true, born });
-    if (follow) { cam.x += (mp.x - cam.x) * .08; cam.y += (mp.y - cam.y) * .08; }
+    if (picked) { const [bx, by] = R.toScr(picked.x, picked.y); enterBtn.style.left = bx + 'px'; enterBtn.style.top = by - Math.max(.35, cam.z) * 52 - 8 + 'px'; }
+    if (follow && !inside) { cam.x += (mp.x - cam.x) * .08; cam.y += (mp.y - cam.y) * .08; if (Math.hypot(mp.x - cam.x, mp.y - cam.y) < .3) { cam.x = mp.x; cam.y = mp.y; } }
     R.frame(t, { avatars, memos, tap });
     if (menuOpen) placeMenu();
     requestAnimationFrame(loop);

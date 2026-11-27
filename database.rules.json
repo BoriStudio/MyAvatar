@@ -24,6 +24,7 @@
         "ty": { ".validate": "newData.isNumber()" },
         "t": { ".validate": "newData.isNumber()" },
         "sp": { ".validate": "newData.isNumber() && newData.val() <= 20" },
+        "sc": { ".validate": "newData.isString() && newData.val().length <= 30" },
         "$other": { ".validate": false }
       }
     },
